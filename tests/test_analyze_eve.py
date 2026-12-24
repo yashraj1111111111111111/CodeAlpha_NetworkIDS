@@ -49,3 +49,50 @@ def test_parse_and_summarize_eve(tmp_path: Path):
     export_csv(alerts, csv_out)
     assert csv_out.exists()
     assert "LAB Possible SSH Brute Force Attempt" in csv_out.read_text(encoding="utf-8")
+
+
+def test_invalid_severity_and_malformed_json(tmp_path: Path):
+    import pytest
+
+    bad_eve = tmp_path / "bad.json"
+    bad_eve.write_text("{not valid json}\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        load_eve_events(bad_eve)
+
+    alerts = extract_alerts(
+        [
+            {
+                "event_type": "alert",
+                "alert": {"signature": "=EVIL()", "severity": "not-a-number"},
+            }
+        ]
+    )
+    assert alerts[0]["severity"] == 3
+    assert alerts[0]["severity_label"] == "Low"
+
+    csv_out = tmp_path / "safe.csv"
+    export_csv(alerts, csv_out)
+    assert "'=EVIL()" in csv_out.read_text(encoding="utf-8")
+
+
+def test_local_rules_syntax_sanity():
+    import re
+
+    rules_path = Path("rules/local.rules")
+    lines = [
+        ln.strip()
+        for ln in rules_path.read_text(encoding="utf-8").splitlines()
+        if ln.strip() and not ln.strip().startswith("#")
+    ]
+    assert len(lines) == 6
+    sids = set()
+    for line in lines:
+        assert line.startswith("alert ")
+        assert line.count("(") == line.count(")") and line.endswith(")")
+        assert "msg:" in line and "rev:" in line
+        match = re.search(r"sid:(\d+);", line)
+        assert match is not None
+        sid = match.group(1)
+        assert sid not in sids
+        sids.add(sid)
+

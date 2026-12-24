@@ -101,22 +101,49 @@
   </div>
 
   <script>
+    const ALLOWED_SEVERITIES = new Set(["High", "Medium", "Low", "Info"]);
+
     function renderBars(containerId, obj, total) {
       const el = document.getElementById(containerId);
-      el.innerHTML = "";
+      el.textContent = "";
       const entries = Object.entries(obj || {});
       if (!entries.length) {
-        el.innerHTML = '<p class="muted">No data available.</p>';
+        const empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "No data available.";
+        el.appendChild(empty);
         return;
       }
       for (const [label, count] of entries) {
-        const pct = total ? Math.round((count / total) * 100) : 0;
+        const numericCount = Number(count) || 0;
+        const pct = total ? Math.max(0, Math.min(100, Math.round((numericCount / total) * 100))) : 0;
+
         const row = document.createElement("div");
         row.className = "bar-row";
-        row.innerHTML = `<span>${label}</span><strong>${count} (${pct}%)</strong>
-          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>`;
+
+        const labelEl = document.createElement("span");
+        labelEl.textContent = label;
+
+        const countEl = document.createElement("strong");
+        countEl.textContent = `${numericCount} (${pct}%)`;
+
+        const track = document.createElement("div");
+        track.className = "bar-track";
+
+        const fill = document.createElement("div");
+        fill.className = "bar-fill";
+        fill.style.width = `${pct}%`;
+
+        track.appendChild(fill);
+        row.append(labelEl, countEl, track);
         el.appendChild(row);
       }
+    }
+
+    function appendTextCell(tr, text) {
+      const td = document.createElement("td");
+      td.textContent = text;
+      tr.appendChild(td);
     }
 
     async function loadSummary() {
@@ -125,27 +152,35 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         document.getElementById("data-source").textContent = "Source: dashboard/summary.json";
-        document.getElementById("kpi-total").textContent = data.total_alerts || 0;
-        document.getElementById("kpi-high").textContent = (data.by_severity && data.by_severity.High) || 0;
-        document.getElementById("kpi-med").textContent = (data.by_severity && data.by_severity.Medium) || 0;
-        document.getElementById("kpi-ips").textContent = Object.keys(data.by_source_ip || {}).length;
+        document.getElementById("kpi-total").textContent = String(data.total_alerts || 0);
+        document.getElementById("kpi-high").textContent = String((data.by_severity && data.by_severity.High) || 0);
+        document.getElementById("kpi-med").textContent = String((data.by_severity && data.by_severity.Medium) || 0);
+        document.getElementById("kpi-ips").textContent = String(Object.keys(data.by_source_ip || {}).length);
         renderBars("sig-bars", data.by_signature, data.total_alerts);
         renderBars("proto-bars", data.by_protocol, data.total_alerts);
 
         const tbody = document.getElementById("alert-rows");
-        tbody.innerHTML = "";
+        tbody.textContent = "";
         for (const a of (data.alerts || [])) {
           const tr = document.createElement("tr");
-          const src = a.src_port ? `${a.src_ip}:${a.src_port}` : a.src_ip;
-          const dst = a.dest_port ? `${a.dest_ip}:${a.dest_port}` : a.dest_ip;
-          tr.innerHTML = `
-            <td>${a.timestamp}</td>
-            <td><span class="badge ${a.severity_label}">${a.severity_label}</span></td>
-            <td>${a.sid ?? "-"}</td>
-            <td>${a.signature}</td>
-            <td>${a.proto}</td>
-            <td>${src}</td>
-            <td>${dst}</td>`;
+          const src = a.src_port ? `${a.src_ip}:${a.src_port}` : String(a.src_ip || "N/A");
+          const dst = a.dest_port ? `${a.dest_ip}:${a.dest_port}` : String(a.dest_ip || "N/A");
+          const sevLabel = ALLOWED_SEVERITIES.has(a.severity_label) ? a.severity_label : "Unknown";
+
+          appendTextCell(tr, String(a.timestamp || ""));
+
+          const sevTd = document.createElement("td");
+          const badge = document.createElement("span");
+          badge.className = `badge ${sevLabel}`;
+          badge.textContent = sevLabel;
+          sevTd.appendChild(badge);
+          tr.appendChild(sevTd);
+
+          appendTextCell(tr, a.sid != null ? String(a.sid) : "-");
+          appendTextCell(tr, String(a.signature || "Unknown Alert"));
+          appendTextCell(tr, String(a.proto || "N/A"));
+          appendTextCell(tr, src);
+          appendTextCell(tr, dst);
           tbody.appendChild(tr);
         }
       } catch (err) {

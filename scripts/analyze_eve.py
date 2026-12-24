@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List
@@ -41,7 +42,11 @@ def extract_alerts(events: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         if ev.get("event_type") != "alert":
             continue
         alert_info = ev.get("alert", {})
-        severity_num = int(alert_info.get("severity", 3))
+        raw_sev = alert_info.get("severity", 3)
+        try:
+            severity_num = int(raw_sev)
+        except (TypeError, ValueError):
+            severity_num = 3
         alerts.append(
             {
                 "timestamp": ev.get("timestamp", ""),
@@ -108,6 +113,13 @@ def format_report(summary: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _safe_csv_cell(value: Any) -> Any:
+    """Neutralize spreadsheet formula injection in string CSV cells."""
+    if isinstance(value, str) and value and value[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{value}"
+    return value
+
+
 def export_csv(alerts: List[Dict[str, Any]], output_path: Path) -> None:
     """Export normalized alerts to CSV."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -127,7 +139,8 @@ def export_csv(alerts: List[Dict[str, Any]], output_path: Path) -> None:
     with output_path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
-        writer.writerows(alerts)
+        for row in alerts:
+            writer.writerow({k: _safe_csv_cell(v) for k, v in row.items()})
 
 
 def export_dashboard_json(summary: Dict[str, Any], output_path: Path) -> None:
@@ -149,7 +162,12 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    events = load_eve_events(args.eve)
+    try:
+        events = load_eve_events(args.eve)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"[!] Error: {exc}", file=sys.stderr)
+        sys.exit(1)
+
     alerts = extract_alerts(events)
     summary = summarize_alerts(alerts)
     print(format_report(summary))

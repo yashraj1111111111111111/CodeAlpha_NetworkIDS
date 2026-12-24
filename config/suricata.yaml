@@ -1,0 +1,43 @@
+# Minimal Suricata configuration template for CodeAlpha Network IDS lab
+# Replace HOME_NET and interface (af-packet/pcap) to match your authorized lab environment.
+%YAML 1.1
+---
+vars:
+  address-groups:
+    HOME_NET: "[192.168.0.0/16,10.0.0.0/8,172.16.0.0/12,127.0.0.1/32]"
+    EXTERNAL_NET: "!$HOME_NET"
+  port-groups:
+    HTTP_PORTS: "80"
+    SSH_PORTS: "22"
+    DNS_PORTS: "53"
+
+default-log-dir: ./logs/
+
+outputs:
+  - eve-log:
+      enabled: yes
+      filetype: regular
+      filename: eve.json
+      types:
+        - alert:
+            payload: no
+            metadata: yes
+        - dns
+        - http
+        - flow
+        - stats:
+            totals: yes
+            threads: no
+
+pcap:
+  - interface: en0
+
+default-rule-path: ./rules
+rule-files:
+  - local.rules
+
+logging:
+  default-log-level: notice
+  outputs:
+    - console:
+        enabled: yes

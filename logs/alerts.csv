@@ -1,0 +1,7 @@
+timestamp,severity,severity_label,sid,signature,category,proto,src_ip,src_port,dest_ip,dest_port
+2026-12-24T10:15:02.114000+0530,1,High,1000003,LAB Possible SSH Brute Force Attempt,Attempted Administrator Privilege Gain,TCP,192.168.1.55,51200,192.168.1.10,22
+2026-12-24T10:15:05.332000+0530,2,Medium,1000002,LAB Possible TCP SYN Scan Detected,Attempted Information Leak,TCP,192.168.1.72,44210,192.168.1.10,80
+2026-12-24T10:15:08.501000+0530,2,Medium,1000005,LAB Test DNS Query for maltest.example,Potential Corporate Privacy Violation,UDP,192.168.1.10,53012,8.8.8.8,53
+2026-12-24T10:15:11.889000+0530,1,High,1000003,LAB Possible SSH Brute Force Attempt,Attempted Administrator Privilege Gain,TCP,192.168.1.55,51204,192.168.1.10,22
+2026-12-24T10:15:14.010000+0530,3,Low,1000001,LAB ICMP Echo Request Detected,Misc activity,ICMP,192.168.1.10,,192.168.1.1,
+2026-12-24T10:15:18.225000+0530,2,Medium,1000004,LAB Test HTTP Suspicious User-Agent,Potential Corporate Privacy Violation,TCP,192.168.1.10,54001,93.184.216.34,80

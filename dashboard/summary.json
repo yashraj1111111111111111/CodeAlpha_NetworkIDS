@@ -1,0 +1,105 @@
+{
+  "total_alerts": 6,
+  "by_severity": {
+    "Medium": 3,
+    "High": 2,
+    "Low": 1
+  },
+  "by_signature": {
+    "LAB Possible SSH Brute Force Attempt": 2,
+    "LAB Possible TCP SYN Scan Detected": 1,
+    "LAB Test DNS Query for maltest.example": 1,
+    "LAB ICMP Echo Request Detected": 1,
+    "LAB Test HTTP Suspicious User-Agent": 1
+  },
+  "by_source_ip": {
+    "192.168.1.10": 3,
+    "192.168.1.55": 2,
+    "192.168.1.72": 1
+  },
+  "by_protocol": {
+    "TCP": 4,
+    "UDP": 1,
+    "ICMP": 1
+  },
+  "alerts": [
+    {
+      "timestamp": "2026-12-24T10:15:02.114000+0530",
+      "src_ip": "192.168.1.55",
+      "src_port": 51200,
+      "dest_ip": "192.168.1.10",
+      "dest_port": 22,
+      "proto": "TCP",
+      "sid": 1000003,
+      "signature": "LAB Possible SSH Brute Force Attempt",
+      "category": "Attempted Administrator Privilege Gain",
+      "severity": 1,
+      "severity_label": "High"
+    },
+    {
+      "timestamp": "2026-12-24T10:15:05.332000+0530",
+      "src_ip": "192.168.1.72",
+      "src_port": 44210,
+      "dest_ip": "192.168.1.10",
+      "dest_port": 80,
+      "proto": "TCP",
+      "sid": 1000002,
+      "signature": "LAB Possible TCP SYN Scan Detected",
+      "category": "Attempted Information Leak",
+      "severity": 2,
+      "severity_label": "Medium"
+    },
+    {
+      "timestamp": "2026-12-24T10:15:08.501000+0530",
+      "src_ip": "192.168.1.10",
+      "src_port": 53012,
+      "dest_ip": "8.8.8.8",
+      "dest_port": 53,
+      "proto": "UDP",
+      "sid": 1000005,
+      "signature": "LAB Test DNS Query for maltest.example",
+      "category": "Potential Corporate Privacy Violation",
+      "severity": 2,
+      "severity_label": "Medium"
+    },
+    {
+      "timestamp": "2026-12-24T10:15:11.889000+0530",
+      "src_ip": "192.168.1.55",
+      "src_port": 51204,
+      "dest_ip": "192.168.1.10",
+      "dest_port": 22,
+      "proto": "TCP",
+      "sid": 1000003,
+      "signature": "LAB Possible SSH Brute Force Attempt",
+      "category": "Attempted Administrator Privilege Gain",
+      "severity": 1,
+      "severity_label": "High"
+    },
+    {
+      "timestamp": "2026-12-24T10:15:14.010000+0530",
+      "src_ip": "192.168.1.10",
+      "src_port": null,
+      "dest_ip": "192.168.1.1",
+      "dest_port": null,
+      "proto": "ICMP",
+      "sid": 1000001,
+      "signature": "LAB ICMP Echo Request Detected",
+      "category": "Misc activity",
+      "severity": 3,
+      "severity_label": "Low"
+    },
+    {
+      "timestamp": "2026-12-24T10:15:18.225000+0530",
+      "src_ip": "192.168.1.10",
+      "src_port": 54001,
+      "dest_ip": "93.184.216.34",
+      "dest_port": 80,
+      "proto": "TCP",
+      "sid": 1000004,
+      "signature": "LAB Test HTTP Suspicious User-Agent",
+      "category": "Potential Corporate Privacy Violation",
+      "severity": 2,
+      "severity_label": "Medium"
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suricata NIDS Alert Dashboard | CodeAlpha</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --high: #f87171;
+      --med: #fbbf24;
+      --low: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 2rem;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+    h1 { margin: 0; font-size: 1.6rem; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem; }
+    .kpi-value { font-size: 2rem; font-weight: 700; margin-top: 0.25rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .bar-row { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; margin: 0.55rem 0; font-size: 0.9rem; }
+    .bar-track { grid-column: 1 / -1; height: 8px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 0.65rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-weight: 700; font-size: 0.78rem; }
+    .badge.High { background: rgba(248, 113, 113, 0.2); color: var(--high); }
+    .badge.Medium { background: rgba(251, 191, 36, 0.2); color: var(--med); }
+    .badge.Low { background: rgba(52, 211, 153, 0.2); color: var(--low); }
+    .notice { background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.25rem; font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Suricata NIDS Alert Dashboard</h1>
+        <p class="muted">CodeAlpha Cyber Security Internship • Project 4</p>
+      </div>
+      <div class="muted" id="data-source">Loading summary.json…</div>
+    </header>
+
+    <div class="notice">
+      Run <code>python3 scripts/analyze_eve.py --eve logs/sample_eve.json --export-json dashboard/summary.json</code>
+      (or point <code>--eve</code> to a live Suricata <code>eve.json</code>) to refresh this dashboard.
+    </div>
+
+    <section class="kpis">
+      <div class="card"><div class="muted">Total Alerts</div><div class="kpi-value" id="kpi-total">0</div></div>
+      <div class="card"><div class="muted">High Severity</div><div class="kpi-value" style="color:var(--high)" id="kpi-high">0</div></div>
+      <div class="card"><div class="muted">Medium Severity</div><div class="kpi-value" style="color:var(--med)" id="kpi-med">0</div></div>
+      <div class="card"><div class="muted">Unique Source IPs</div><div class="kpi-value" id="kpi-ips">0</div></div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h3>Top Signatures</h3>
+        <div id="sig-bars"></div>
+      </div>
+      <div class="card">
+        <h3>Alerts by Protocol</h3>
+        <div id="proto-bars"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Alert Feed</h3>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Severity</th>
+              <th>SID</th>
+              <th>Signature</th>
+              <th>Proto</th>
+              <th>Source</th>
+              <th>Destination</th>
+            </tr>
+          </thead>
+          <tbody id="alert-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function renderBars(containerId, obj, total) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = "";
+      const entries = Object.entries(obj || {});
+      if (!entries.length) {
+        el.innerHTML = '<p class="muted">No data available.</p>';
+        return;
+      }
+      for (const [label, count] of entries) {
+        const pct = total ? Math.round((count / total) * 100) : 0;
+        const row = document.createElement("div");
+        row.className = "bar-row";
+        row.innerHTML = `<span>${label}</span><strong>${count} (${pct}%)</strong>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>`;
+        el.appendChild(row);
+      }
+    }
+
+    async function loadSummary() {
+      try {
+        const res = await fetch("./summary.json");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        document.getElementById("data-source").textContent = "Source: dashboard/summary.json";
+        document.getElementById("kpi-total").textContent = data.total_alerts || 0;
+        document.getElementById("kpi-high").textContent = (data.by_severity && data.by_severity.High) || 0;
+        document.getElementById("kpi-med").textContent = (data.by_severity && data.by_severity.Medium) || 0;
+        document.getElementById("kpi-ips").textContent = Object.keys(data.by_source_ip || {}).length;
+        renderBars("sig-bars", data.by_signature, data.total_alerts);
+        renderBars("proto-bars", data.by_protocol, data.total_alerts);
+
+        const tbody = document.getElementById("alert-rows");
+        tbody.innerHTML = "";
+        for (const a of (data.alerts || [])) {
+          const tr = document.createElement("tr");
+          const src = a.src_port ? `${a.src_ip}:${a.src_port}` : a.src_ip;
+          const dst = a.dest_port ? `${a.dest_ip}:${a.dest_port}` : a.dest_ip;
+          tr.innerHTML = `
+            <td>${a.timestamp}</td>
+            <td><span class="badge ${a.severity_label}">${a.severity_label}</span></td>
+            <td>${a.sid ?? "-"}</td>
+            <td>${a.signature}</td>
+            <td>${a.proto}</td>
+            <td>${src}</td>
+            <td>${dst}</td>`;
+          tbody.appendChild(tr);
+        }
+      } catch (err) {
+        document.getElementById("data-source").textContent =
+          "Could not load summary.json (serve via python3 -m http.server)";
+      }
+    }
+
+    loadSummary();
+  </script>
+</body>
+</html>

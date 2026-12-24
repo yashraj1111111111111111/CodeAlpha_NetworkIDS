@@ -3,4 +3,5 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 logs/eve.json
+logs/live_alerts.csv
 logs/*.pcap

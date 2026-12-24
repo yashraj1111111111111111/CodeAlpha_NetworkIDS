@@ -2,7 +2,7 @@
 
 **Project 4** of the **CodeAlpha Cyber Security Internship** — a **Suricata**-based NIDS lab configuration with custom detection rules, a Python `eve.json` alert analyzer, CSV/JSON export, and a lightweight HTML dashboard.
 
-> **Environment Note:** Suricata and Homebrew were not pre-installed on this Mac, so the repository includes a ready-to-run Suricata configuration + custom rules for authorized Linux/macOS labs, plus a clearly labeled **synthetic** sample generator (`scripts/generate_sample_eve.py`) to test and demonstrate the Python analyzer and dashboard immediately.
+> **Live Verified:** Validated and executed live on **Suricata `8.0.9 RELEASE`** (macOS Apple Silicon, interface `en0`). `suricata -T` loaded all 6 custom rules with zero errors/warnings ([screenshots/suricata_validation.txt](screenshots/suricata_validation.txt)), and benign lab traffic triggered live alerts across DNS (`SID 1000005`), HTTP User-Agent (`SID 1000004`), and ICMP (`SID 1000001`). Synthetic sample logs (`logs/sample_eve.json`) are also kept for offline dashboard demos.
 
 ## Repository Structure
 
@@ -26,7 +26,18 @@ CodeAlpha_NetworkIDS/
 └── README.md
 ```
 
-## Dashboard Screenshot
+## Live Suricata Verification (`en0`, Suricata `8.0.9`)
+
+Three benign test triggers were run while Suricata monitored `en0`:
+- `dig maltest.example +short` → **`SID 1000005`** (`High`): `LAB Test DNS Query for maltest.example`
+- `curl -s -A "CodeAlpha-IDS-Test" http://example.com` → **`SID 1000004`** (`High`): `LAB Test HTTP Suspicious User-Agent`
+- `ping -c 6 192.168.29.1` → **`SID 1000001`** (`Low`): `LAB ICMP Echo Request Detected`
+
+*(ISP IPv6 addresses redacted for privacy; raw `logs/eve.json` and `logs/live_alerts.csv` are excluded via `.gitignore`.)*
+
+![Live Suricata Alert Analysis](screenshots/live_suricata_alerts.jpg)
+
+## Dashboard Screenshot (Synthetic Demo Data)
 
 Verified in browser at `1280x1050` with `0` console errors using synthetic `logs/sample_eve.json` (`6` total alerts, `2` High, `3` Medium, `3` unique source IPs):
 

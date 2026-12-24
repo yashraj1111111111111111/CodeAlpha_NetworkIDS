@@ -26,6 +26,12 @@ CodeAlpha_NetworkIDS/
 └── README.md
 ```
 
+## Dashboard Screenshot
+
+Verified in browser at `1280x1050` with `0` console errors using synthetic `logs/sample_eve.json` (`6` total alerts, `2` High, `3` Medium, `3` unique source IPs):
+
+![Suricata NIDS Alert Dashboard](screenshots/dashboard_demo.png)
+
 ## Quick Start (Offline Analysis & Dashboard)
 
 ```bash
